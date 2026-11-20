@@ -1,0 +1,46 @@
+# Public entry point, via the AWS Load Balancer Controller.
+#
+# Shipped HTTP-only so the stack comes up without a certificate. To enable
+# TLS: request an ACM certificate, uncomment the three annotations marked
+# TLS below, and set the certificate ARN.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gsaral-mra
+  namespace: gsaral-mra
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]'
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "15"
+    alb.ingress.kubernetes.io/success-codes: "200"
+    alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=180
+
+    # 0.0.0.0/0 is intentional for this deployment: the goal is a URL any
+    # reviewer can open with the same Admin/Admin credentials used locally,
+    # no VPN or CIDR allow-listing required. That is a reasonable trade for
+    # a fixed-dataset demo where uploads are disabled server-side (see
+    # ALLOW_UPLOADS in configmap.yaml) — there is no real data behind this
+    # URL to protect. It stops being reasonable the moment real client data
+    # is involved; narrow this to a specific CIDR at that point, and see
+    # RUNBOOK-AWS.md for the stronger recommendation to also rotate
+    # DEMO_PASSWORD away from its default before that happens.
+    alb.ingress.kubernetes.io/inbound-cidrs: "0.0.0.0/0"
+
+    # --- TLS (uncomment all three) ---
+    # alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    # alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-south-1:ACCOUNT:certificate/ID
+    # alb.ingress.kubernetes.io/ssl-redirect: "443"
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gsaral-mra-api
+                port:
+                  number: 80

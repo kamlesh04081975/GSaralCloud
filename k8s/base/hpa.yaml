@@ -1,0 +1,28 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: gsaral-mra-api
+  namespace: gsaral-mra
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: gsaral-mra-api
+  # 1-2 for the demo profile — enough burst capacity for a handful of
+  # concurrent demo visitors without the cost surprise of scaling to 6.
+  # Note the node group itself caps out at NODE_MAX=2 (env.sh), so this
+  # only helps if the extra pod fits on the existing node's spare capacity.
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+  behavior:
+    scaleDown:
+      # An assessment run is bursty. Without a long stabilisation window the
+      # HPA scales in immediately after a run and thrashes.
+      stabilizationWindowSeconds: 300

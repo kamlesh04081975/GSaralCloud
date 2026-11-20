@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sign in | GSaralCloud MRA Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/static/css/app.css" />
+</head>
+<body class="login-body">
+
+<div class="login-shell">
+
+  <aside class="login-brandpane">
+    <div>
+      <div class="brand-lg">GSaral<span>Cloud</span></div>
+      <div class="brand-tag">AI Transformation</div>
+    </div>
+
+    <div class="brandpane-mid">
+      <h1>Migration Readiness Assessment</h1>
+      <p>An agentic assessment platform. A LangGraph coordinator dispatches seven
+         specialist agents across two dependency-ordered waves to produce a
+         right-sizing plan, a 7R strategy register, a three-year cost model, a
+         CAF readiness score, a gap register, and a sequenced wave plan.</p>
+
+      <ul class="brandpane-list">
+        <li><span>1</span> Upload an on-premises inventory, or run the bundled dataset</li>
+        <li><span>2</span> Seven agents execute under guardrails and evaluation gates</li>
+        <li><span>3</span> Review results, agent telemetry, and quality metrics</li>
+      </ul>
+    </div>
+
+    <div class="brandpane-foot">
+      <div class="chiprow">
+        <span class="chip">LangGraph</span>
+        <span class="chip">Hub &amp; spoke</span>
+        <span class="chip">A2A contracts</span>
+        <span class="chip">MCP tools</span>
+        <span class="chip">Guardrails</span>
+        <span class="chip">Eval gates</span>
+      </div>
+      <p class="fineprint">&copy; <span id="yr"></span> GSaralCloud. Demonstration environment.</p>
+    </div>
+  </aside>
+
+  <main class="login-formpane">
+    <div class="login-card">
+      <h2>Sign in</h2>
+      <p class="muted">Use the demonstration account to access the platform.</p>
+
+      <form id="loginForm" autocomplete="on">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" value="Admin" autocomplete="username" required />
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" value="Admin" autocomplete="current-password" required />
+
+        <button type="submit" id="submitBtn">Sign in</button>
+        <div id="loginError" class="form-error" hidden></div>
+      </form>
+
+      <div class="login-hint">
+        <strong>Demonstration credentials</strong>
+        <code>Admin / Admin</code>
+        <p>Configured through <code>DEMO_USER</code> and <code>DEMO_PASSWORD</code>.
+           Replace with a real identity provider before handling client data.</p>
+      </div>
+    </div>
+  </main>
+
+</div>
+
+<script>
+document.getElementById('yr').textContent = new Date().getFullYear();
+
+const form = document.getElementById('loginForm');
+const errBox = document.getElementById('loginError');
+const btn = document.getElementById('submitBtn');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  errBox.hidden = true;
+  btn.disabled = true;
+  btn.textContent = 'Signing in…';
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value
+      })
+    });
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      throw new Error(d.detail || 'Sign-in failed');
+    }
+    const data = await res.json();
+    sessionStorage.setItem('gsc_token', data.token);
+    sessionStorage.setItem('gsc_user', data.username);
+    window.location.href = '/dashboard';
+  } catch (err) {
+    errBox.textContent = err.message;
+    errBox.hidden = false;
+    btn.disabled = false;
+    btn.textContent = 'Sign in';
+  }
+});
+</script>
+</body>
+</html>

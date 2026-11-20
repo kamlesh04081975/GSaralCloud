@@ -1,0 +1,71 @@
+# ══════════════════════════════════════════════════════════════════════
+#  Local stack: Postgres (pgvector) + Redis + the platform.
+#
+#      docker compose up --build
+#      open http://localhost:8000        (Admin / Admin)
+#
+#  The app waits for both datastores to report healthy before starting,
+#  so there is no race on first boot.
+# ══════════════════════════════════════════════════════════════════════
+services:
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: gsaral-mra-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-gsaralcloud}
+      POSTGRES_USER: ${POSTGRES_USER:-gsaral}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gsaral_local_pw}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/init_db.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gsaral} -d ${POSTGRES_DB:-gsaralcloud}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: gsaral-mra-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  api:
+    build: .
+    container_name: gsaral-mra-api
+    env_file:
+      - .env
+    environment:
+      # Compose service names override whatever .env says, so the same
+      # .env works both inside and outside Docker.
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      APP_ENV: local
+    ports:
+      - "8000:8000"
+    volumes:
+      # Generated reports land on the host so you can open them directly.
+      - ./reports:/app/reports
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:

@@ -1,0 +1,16 @@
+# maxUnavailable, not minAvailable: at the demo profile's replicas=1,
+# minAvailable=1 would forbid EVER evicting the sole pod — blocking node
+# drains for routine AWS maintenance, indefinitely, with no warning. This
+# still means something once replicas are scaled up (permits one pod out
+# of N to be evicted at a time) and is a no-op risk at N=1 either way,
+# since the alternative would silently wedge the cluster's own upkeep.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gsaral-mra-api
+  namespace: gsaral-mra
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: gsaral-mra-api

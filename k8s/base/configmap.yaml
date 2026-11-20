@@ -1,0 +1,64 @@
+# Non-secret configuration only. Every value here is safe to read with
+# `kubectl get cm -o yaml`. Anything sensitive comes from Secrets Manager
+# at pod startup — see core/aws/secrets.py.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gsaral-mra-config
+  namespace: gsaral-mra
+data:
+  APP_ENV: "aws"
+  LOG_LEVEL: "INFO"
+  API_HOST: "0.0.0.0"
+  API_PORT: "8000"
+  AWS_REGION: "ap-south-1"
+
+  # ── Demo / POC profile ──────────────────────────────────────────────
+  # This deployment is a public, cost-minimised demo: fixed dataset, mock
+  # inference, no real client data ever touches it. Both flags below are
+  # the whole of that posture and both are meant to be flipped later
+  # without a rebuild — see RUNBOOK-AWS.md "Upgrading to a real client
+  # engagement" for the two-command sequence (patch + rollout restart).
+  #
+  # Flip to "anthropic" once ANTHROPIC_API_KEY is in Secrets Manager.
+  LLM_PROVIDER: "mock"
+  # false = every assessment runs the bundled GreenTech inventory only;
+  # an uploaded file is rejected with 403 regardless of who sends it or
+  # how (this is enforced in app/main.py::start_run, not just hidden in
+  # the UI). Flip to "true" to accept real client inventories.
+  ALLOW_UPLOADS: "false"
+
+  MODEL_TIER_FAST: "claude-haiku-4-5-20251001"
+  MODEL_TIER_BALANCED: "claude-sonnet-4-6"
+  MODEL_TIER_DEEP: "claude-opus-4-6"
+  LLM_MAX_TOKENS: "4096"
+  LLM_TEMPERATURE: "0.1"
+  LLM_TIMEOUT_SECONDS: "120"
+  LLM_MAX_RETRIES: "3"
+
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "gsaralcloud"
+  REDIS_PORT: "6379"
+  REDIS_DB: "0"
+  REDIS_TTL_SECONDS: "86400"
+
+  EMBEDDING_BACKEND: "hash"
+  EMBEDDING_DIM: "384"
+
+  GUARDRAILS_ENABLED: "true"
+  PII_MASKING_ENABLED: "true"
+  INJECTION_DETECTION_ENABLED: "true"
+  USE_PRESIDIO: "false"
+
+  HITL_CONFIDENCE_THRESHOLD: "0.65"
+  PROMETHEUS_ENABLED: "true"
+  LANGFUSE_ENABLED: "false"
+
+  # DPDP Act 2023 — data residency and retention
+  RAW_DATA_RETENTION_DAYS: "90"
+  REPORT_RETENTION_DAYS: "365"
+  TRACE_RETENTION_DAYS: "90"
+
+  DEFAULT_INVENTORY_PATH: "data/greentech_default_inventory.xlsx"
+  DEFAULT_INVENTORY_SHEET: "ON-PREMISES INVENTORY"
+  MAX_UPLOAD_MB: "25"

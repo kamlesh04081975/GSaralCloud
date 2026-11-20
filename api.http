@@ -1,0 +1,65 @@
+### GSaralCloud MRA — API scratchpad
+### Install the "REST Client" extension, then click "Send Request" above any block.
+
+@base = http://localhost:8000
+
+### 1. Health (no auth)
+GET {{base}}/health
+
+### 2. Readiness
+GET {{base}}/ready
+
+### 3. Log in — copy the token into @token below
+# @name login
+POST {{base}}/api/login
+Content-Type: application/json
+
+{ "username": "Admin", "password": "Admin" }
+
+### Paste the token from the response above
+@token = PASTE_TOKEN_HERE
+
+### 4. Graph topology (what the live view draws)
+GET {{base}}/api/graph
+Authorization: Bearer {{token}}
+
+### 5. Run an assessment on the bundled inventory
+POST {{base}}/api/runs
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+client_name=GreenTech Infosystem Ltd
+
+### 6. List runs
+GET {{base}}/api/runs
+Authorization: Bearer {{token}}
+
+### 7. Execution events for a run (replace the id)
+GET {{base}}/api/events/run_REPLACE_ME
+Authorization: Bearer {{token}}
+
+### 8. Reports produced by a run
+GET {{base}}/api/runs/run_REPLACE_ME/reports
+Authorization: Bearer {{token}}
+
+### 9. Evaluation report
+GET {{base}}/api/evaluation
+Authorization: Bearer {{token}}
+
+### 10. MCP tools
+GET {{base}}/api/mcp/tools
+Authorization: Bearer {{token}}
+
+### 11. Call an MCP tool
+POST {{base}}/api/mcp/call
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "eol_lookup", "arguments": { "product": "Oracle 11g" } }
+
+### 12. Memory namespaces
+GET {{base}}/api/memory
+Authorization: Bearer {{token}}
+
+### 13. Prometheus metrics
+GET {{base}}/metrics

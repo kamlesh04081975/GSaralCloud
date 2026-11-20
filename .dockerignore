@@ -1,0 +1,13 @@
+.git
+.gitignore
+.env
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+docs/
+tests/
+README.md
+RUNBOOK-LOCAL.md
+data/greentech_adversarial.xlsx

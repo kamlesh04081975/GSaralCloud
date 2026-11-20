@@ -1,0 +1,119 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gsaral-mra-api
+  namespace: gsaral-mra
+  labels:
+    app: gsaral-mra-api
+spec:
+  # One replica for the demo/POC profile — the mock provider needs no
+  # concurrency headroom (a 488-workload run is ~1s of CPU) and each replica
+  # keeps its own independent in-process memory store with no data tier to
+  # share through, so a second replica would show a visitor a different
+  # "Memory" tab depending on which pod the ALB happened to route them to.
+  # Raise this, and re-add RDS (scripts/04, optional) to keep replicas
+  # consistent, when this graduates past demo use.
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0      # keep capacity during a rollout
+  selector:
+    matchLabels:
+      app: gsaral-mra-api
+  template:
+    metadata:
+      labels:
+        app: gsaral-mra-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: gsaral-mra
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Spread replicas across AZs so a single-AZ event cannot take the
+      # service down. A no-op at today's 1 node / 1 replica (nothing to
+      # spread), harmless to leave in, and takes effect for free the moment
+      # replicas or nodes are scaled up. whenUnsatisfiable: ScheduleAnyway
+      # keeps this a preference, not a hard blocker on a small node group.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: gsaral-mra-api
+
+      containers:
+        - name: api
+          image: PLACEHOLDER_IMAGE_URI
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+
+          envFrom:
+            - configMapRef:
+                name: gsaral-mra-config
+          env:
+            # The pod reads the rest of its configuration from Secrets
+            # Manager itself, using the IRSA role on its service account.
+            - name: SECRETS_MANAGER_SECRET_ID
+              value: "PLACEHOLDER_SECRET_ID"
+
+          # An assessment run holds the event loop; a generous startup
+          # budget avoids the kubelet killing a pod that is simply cold.
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            failureThreshold: 24        # up to 2 minutes to become ready
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          resources:
+            # Sized for the mock provider: no outbound LLM calls, no DB
+            # round-trips, all work is in-process JSON/Pydantic over ~500
+            # rows. Comfortable headroom on a single t3.medium (2 vCPU/4GiB)
+            # alongside CoreDNS, kube-proxy, and the VPC CNI. Raise these
+            # if LLM_PROVIDER=anthropic is enabled — live inference calls
+            # hold the event loop for 30-90s per agent and benefit from
+            # more headroom under concurrent requests.
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              # No CPU limit on purpose: CFS throttling on a bursty,
+              # latency-sensitive workload does more harm than good. The
+              # memory limit stays, because a leak must be bounded.
+              memory: "1Gi"
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+
+      volumes:
+        - name: tmp
+          emptyDir: {}

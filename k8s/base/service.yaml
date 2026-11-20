@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: gsaral-mra-api
+  namespace: gsaral-mra
+  labels:
+    app: gsaral-mra-api
+spec:
+  # ClusterIP: the ALB targets pod IPs directly in ip target mode, so no
+  # NodePort hop is needed.
+  type: ClusterIP
+  selector:
+    app: gsaral-mra-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
