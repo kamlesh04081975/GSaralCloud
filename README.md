@@ -1,4 +1,56 @@
 # GSaralCloud MRA Agentic Platform
+# AI-Powered AWS Cloud Migration and Migration Readiness Assessment
+
+An open-source reference implementation demonstrating how Agentic AI can support enterprise cloud migration assessment and planning.
+
+Repository: https://github.com/kamlesh04081975/GSaralCloud
+
+## What is this project?
+
+Moving enterprise workloads from on-premises infrastructure to AWS requires careful assessment, discovery, dependency analysis, migration planning and cost estimation.
+
+The Migration Readiness Assessment (MRA) helps organisations understand their cloud readiness, identify gaps and prepare an actionable migration roadmap.
+
+GSaralCloud MRA Agentic Platform demonstrates how multiple specialised AI agents can automate and accelerate selected workload assessment and migration planning activities.
+
+## What does it demonstrate?
+
+- On-premises server inventory ingestion.
+- Workload assessment and classification.
+- AWS EC2 right-sizing recommendations.
+- AWS 7R migration strategy.
+- Application dependency mapping.
+- Migration wave planning.
+- Three-year Total Cost of Ownership analysis.
+- AWS CAF readiness scoring.
+- Current-state versus target-state gap analysis.
+- Automated migration assessment reports.
+
+## Technology Stack
+
+Python, FastAPI, LangGraph, Agentic AI, Claude API, PostgreSQL, pgvector, Redis, Docker and AWS EKS.
+
+## Who can benefit?
+
+- AWS Cloud Architects.
+- Cloud Migration Engineers.
+- Enterprise Architects.
+- DevOps Engineers.
+- Cloud Consultants.
+- IT organisations planning an AWS migration.
+- Students learning enterprise cloud migration.
+
+## Important Disclaimer
+
+This repository is a demonstration and educational reference implementation. It does not replace a formal AWS Migration Readiness Assessment, professional architectural review or validated production migration plan. Sample data and mock-mode results may be synthetic.
+
+## Explore the Project
+
+GitHub: https://github.com/kamlesh04081975/GSaralCloud
+
+For organisations planning an AWS cloud migration, GSaralCloud can help with migration readiness assessment, workload discovery, migration planning and cloud transformation.
+
+Website: https://www.gsaralcloud.co.in
 
 **Automated Migration Readiness Assessment (MRA) for AWS cloud migration.**
 **Please read how to use and test this application before you run it. **
